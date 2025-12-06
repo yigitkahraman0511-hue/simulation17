@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<title>FC Maç Simülasyonu</title>
+<style>
+  body {
+    background: #1c1c1c;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    padding: 20px;
+  }
+  select, button {
+    padding: 10px;
+    margin: 10px;
+    border-radius: 10px;
+    border: none;
+  }
+  #result, #stats {
+    margin-top: 20px;
+    background: #333;
+    padding: 20px;
+    border-radius: 15px;
+    width: 80%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+</style>
+</head>
+<body>
+<h1>FC Maç Simülasyonu</h1>
+
+<h3>Lig Seç</h3>
+<select id="leagueSelect" onchange="loadTeams()"></select>
+
+<h3>Takımını Seç</h3>
+<select id="teamSelect"></select>
+
+<h3>Rakip Seç</h3>
+<select id="opponentSelect"></select>
+
+<h3>Ev / Deplasman</h3>
+<select id="homeAway">
+    <option value="home">Ev Sahibi</option>
+    <option value="away">Deplasman</option>
+</select>
+
+<br>
+<button onclick="simulate()">Maçı Simüle Et</button>
+
+<div id="result"></div>
+<div id="stats"></div>
+
+<script>
+const leagues = {
+    "Premier League": {"Manchester City":90,"Liverpool":86,"Arsenal":85,"Chelsea":82,"Tottenham":83,"Manchester United":82,"Newcastle":81,"Aston Villa":82,"West Ham":78,"Brighton":79},
+    "La Liga": {"Real Madrid":90,"Barcelona":86,"Atletico Madrid":84,"Sevilla":79,"Villarreal":80,"Real Sociedad":81,"Real Betis":79,"Valencia":77,"Athletic Bilbao":79,"Girona":80},
+    "Serie A": {"Inter":87,"Juventus":85,"Milan":84,"Napoli":84,"Atalanta":82,"Roma":81,"Lazio":80,"Fiorentina":78,"Torino":76,"Bologna":77},
+    "Bundesliga": {"Bayern Münih":89,"Dortmund":84,"Leipzig":83,"Leverkusen":85,"Gladbach":78,"Wolfsburg":78,"Freiburg":79,"Stuttgart":77,"Hoffenheim":76,"Eintracht Frankfurt":80},
+    "Ligue 1": {"PSG":90,"Lyon":80,"Marseille":82,"Monaco":81,"Lille":80,"Rennes":79,"Nice":79,"Lens":78,"Nantes":75,"Toulouse":74},
+    "Süper Lig": {"Fenerbahçe":82,"Galatasaray":83,"Beşiktaş":80,"Trabzonspor":78,"Başakşehir":77,"Adana Demirspor":76,"Konyaspor":74,"Kayserispor":73,"Sivasspor":72,"Antalyaspor":72}
+};
+
+window.onload = () => {
+    let leagueSelect = document.getElementById("leagueSelect");
+    for (let league in leagues) leagueSelect.innerHTML += `<option>${league}</option>`;
+    loadTeams();
+};
+
+function loadTeams() {
+    let league = document.getElementById("leagueSelect").value;
+    let teamSel = document.getElementById("teamSelect");
+    let oppSel = document.getElementById("opponentSelect");
+
+    teamSel.innerHTML = "";
+    oppSel.innerHTML = "";
+
+    Object.keys(leagues[league]).forEach(t => {
+        teamSel.innerHTML += `<option>${t}</option>`;
+        oppSel.innerHTML += `<option>${t}</option>`;
+    });
+}
+
+function simulate() {
+    let league = document.getElementById("leagueSelect").value;
+    let team = document.getElementById("teamSelect").value;
+    let opp = document.getElementById("opponentSelect").value;
+    let homeAway = document.getElementById("homeAway").value;
+
+    if(team === opp) {
+        document.getElementById("result").innerHTML = "Aynı takımla maç olmaz!";
+        return;
+    }
+
+    let r1 = leagues[league][team];
+    let r2 = leagues[league][opp];
+
+    if(homeAway === "home") r1 += 3; else r2 += 3;
+
+    let base1 = 0.05 + r1*0.02;
+    let base2 = 0.05 + r2*0.02;
+
+    // Büyük takım farkı mantığı
+    let diff = r1 - r2;
+    if(diff >= 5){
+        base1 += 1 + Math.random()*1.5; // güçlü takım ekstra gol
+        base2 = Math.max(0, base2 - 0.5); // küçük takım zor gol atar
+        if(Math.random()<0.05) base2 += 2; // nadir sürpriz
+    } else if(diff <= -5){
+        base2 += 1 + Math.random()*1.5;
+        base1 = Math.max(0, base1 - 0.5);
+        if(Math.random()<0.05) base1 += 2;
+    }
+
+    // Bol gollü ve ezici galibiyet ihtimalleri
+    if(Math.random() < 0.01){ base1 += 1; base2 += 1; }
+    if(Math.random() < 0.0015){ base1 += 2; base2 += 2; }
+    if(Math.random() < 0.0025){ if(r1>r2) base1 += 4; else base2 +=4; }
+
+    let goals1 = Math.max(0, Math.round(randGoal(base1)));
+    let goals2 = Math.max(0, Math.round(randGoal(base2)));
+
+    document.getElementById("result").innerHTML = `<h2>${team} ${goals1} - ${goals2} ${opp}</h2>`;
+
+    document.getElementById("stats").innerHTML = `
+        <h3>Maç İstatistikleri</h3>
+        xG: ${base1.toFixed(2)} - ${base2.toFixed(2)} <br>
+        Şut: ${(base1*3).toFixed(0)} - ${(base2*3).toFixed(0)} <br>
+        Tehlikeli Atak: ${(base1*8).toFixed(0)} - ${(base2*8).toFixed(0)}
+    `;
+}
+
+function randGoal(xg){
+    return xg + (Math.random()*2 - 1); // ±1 gol farkı
+}
+</script>
+</body>
+</html>
